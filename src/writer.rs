@@ -1,5 +1,5 @@
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs::File,
     io::{Error, Write},
 };
@@ -32,18 +32,19 @@ impl Writer<'_> {
         extends: HashSet<&str>,
         children: &[Ref],
     ) -> Result<(), Error> {
-        self.write("interface ")?;
-        self.write(name)?;
-        self.write(" extends ")?;
-        for extend in &extends {
-            self.write(extend)?;
-            if *extend != *extends.iter().last().unwrap() {
-                self.write(", ")?;
-            }
-        }
-
-        self.write(" ")?;
+        self.write_interface_header(name, extends)?;
         self.write_interface_body(children)?;
+        self.write_line("")
+    }
+
+    pub fn write_raw_interface(
+        &mut self,
+        name: &str,
+        extends: HashSet<&str>,
+        properties: &HashMap<String, String>,
+    ) -> Result<(), Error> {
+        self.write_interface_header(name, extends)?;
+        self.write_raw_interface_body(properties)?;
         self.write_line("")
     }
 
@@ -54,6 +55,36 @@ impl Writer<'_> {
         self.write_line("{")?;
         self.write_properties(children)?;
         self.write("}")
+    }
+
+    fn write_raw_interface_body(
+        &mut self,
+        properties: &HashMap<String, String>,
+    ) -> Result<(), Error> {
+        if properties.len() > 0 {
+            self.push_indent();
+        }
+        self.write_line("{")?;
+        self.write_raw_properties(properties)?;
+        self.write("}")
+    }
+
+    fn write_raw_properties(&mut self, properties: &HashMap<String, String>) -> Result<(), Error> {
+        let mut i = 0;
+        let length = properties.len();
+        for (name, type_name) in properties {
+            self.write("readonly ")?;
+            self.write(name)?;
+            self.write(": ")?;
+            self.write(type_name)?;
+
+            i += 1;
+            if i == length {
+                self.pop_indent();
+            }
+            self.write_line(";")?;
+        }
+        Ok(())
     }
 
     fn write_properties(&mut self, children: &[Ref]) -> Result<(), Error> {
@@ -79,6 +110,20 @@ impl Writer<'_> {
             self.write_line(";")?;
         }
         Ok(())
+    }
+
+    fn write_interface_header(&mut self, name: &str, extends: HashSet<&str>) -> Result<(), Error> {
+        self.write("interface ")?;
+        self.write(name)?;
+        self.write(" extends ")?;
+        for extend in &extends {
+            self.write(extend)?;
+            if *extend != *extends.iter().last().unwrap() {
+                self.write(", ")?;
+            }
+        }
+
+        self.write(" ")
     }
 
     fn push_indent(&mut self) -> () {
