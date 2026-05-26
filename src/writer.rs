@@ -5,12 +5,10 @@ use std::{
 };
 
 use rbx_dom_weak::{Instance, WeakDom, types::Ref};
-use rbx_reflection::ReflectionDatabase;
 
 pub struct Writer<'a> {
     file: &'a mut File,
     dom: &'a WeakDom,
-    db: &'a ReflectionDatabase<'a>,
     indent: usize,
 }
 
@@ -19,23 +17,16 @@ impl Writer<'_> {
         Writer {
             file,
             dom,
-            db: rbx_reflection_database::get().expect("failed to get reflection database"),
             indent: 0,
         }
     }
 
-    pub fn write_instance(&mut self, instance: &Instance) -> Result<(), Error> {
-        let class = self.db.classes.get(instance.class.into()).unwrap();
-        let extends: HashSet<&str> = match &class.superclass {
-            Some(superclass) => [superclass].into_iter().map(|cow| cow.as_ref()).collect(),
-            None => ["Instance"].into(),
-        };
-
-        self.write_interface(&instance.class, extends, instance.children())?;
+    pub fn write_instance(&mut self, instance: &Instance, name: &str) -> Result<(), Error> {
+        self.write_interface(name, [instance.class.as_str()].into(), instance.children())?;
         Ok(())
     }
 
-    fn write_interface(
+    pub fn write_interface(
         &mut self,
         name: &str,
         extends: HashSet<&str>,
@@ -57,7 +48,9 @@ impl Writer<'_> {
     }
 
     fn write_interface_body(&mut self, children: &[Ref]) -> Result<(), Error> {
-        self.push_indent();
+        if children.len() > 0 {
+            self.push_indent();
+        }
         self.write_line("{")?;
         self.write_properties(children)?;
         self.write("}")
