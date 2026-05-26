@@ -2,19 +2,22 @@
 
 Generate TypeScript type declarations from binary Roblox model files (`.rbxm`).
 
-## Notes
+## Usage
 
-**Please note this is a prototype and is not the final goal of this project.**
+```bash
+rbxm-to-ts <output directory>
+```
 
-Currently the generator only generates interfaces overriding the types of the instances in the .rbxm file. This is because in the future it will be generating interfaces for instances such as ReplicatedStorage instead.
+## Example
 
-In the future this project will parse Rojo project files to see where .rbxm's are located in the game environment, and then generate types for all of the locations that .rbxm's live in. For example, if you had:
+**Note:** rbxm-to-ts searches your CWD for a Rojo project file.
 
-- These files:
+Given:
+
+```
 / assets
   / car.rbxm (a model with a meshpart inside, for example)
-
-- And this Rojo project (minimal):
+```
 
 ```json
 {
@@ -31,48 +34,32 @@ In the future this project will parse Rojo project files to see where .rbxm's ar
 }
 ```
 
-Then you'd run the program before compiling your project and you would get:
+Run:
+
+```bash
+rbxm-to-ts ./types
+```
+
+Output to `types/ReplicatedStorage.d.ts`:
 
 ```ts
-interface ReplicatedStorage extends Instance {
-  readonly assets: Folder & {
-    readonly car: Model & {
-      readonly main: MeshPart;
-    };
-  };
+interface Car extends Model {
+  readonly main: MeshPart;
 }
-```
-
-**Please note that the project does not yet do this (parsing the Rojo project).**
-
-## Usage
-
-```bash
-rbxm-to-ts <rbxm> <output>
-```
-
-### Example
-
-```bash
-rbxm-to-ts MyModel.rbxm MyModel.d.ts
-```
-
-Given a Roblox model with a `Part` named `Baseplate` and a `Script` named `MainScript`, the output will look like:
-
-```ts
-interface Model extends PVInstance {
-  readonly Baseplate: Part;
-  readonly MainScript: Script;
+interface Assets extends Folder {
+  readonly car: Car;
+}
+interface ReplicatedStorage extends Folder {
+  readonly assets: Assets;
 }
 ```
 
 ## Why Use This?
 
-- **File Assets**: Especially useful if syncing asset files to Roblox
 - **Autocompletion**: Your editor knows exactly what children a model has
 - **CI-friendly**: Regenerate types on recompile to catch breaking references
 
 ## Limitations
 
 - Only supports `.rbxm` (binary) files, not `.rbxmx` (XML)
-- Currently output just generates an interface for every instance in the RBXM (hopefully process entire game files soon)
+- Nested project tree nodes with multiple folders containing .rbxms may not work (haven't tested)
